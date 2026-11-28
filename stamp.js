@@ -168,7 +168,7 @@ let bleScan = null;
 let lastProcessedAtByLocation = new Map();
 let detectionHistoryByMinor = new Map();
 
-const REQUIRED_DETECTIONS = 2;
+const REQUIRED_DETECTIONS = 1;
 const DETECTION_WINDOW_MS = 6000;
 const SAME_LOCATION_COOLDOWN_MS = 5000;
 
