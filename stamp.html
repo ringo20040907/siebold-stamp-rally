@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>長崎県立大学 シーボルト校 スタンプラリー</title>
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        .ble-control-panel {
+            margin: 14px 0;
+            padding: 12px;
+            border: 1px solid #d8dee8;
+            border-radius: 10px;
+            background: #fff;
+        }
+
+        .ble-control-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .ble-control-buttons button,
+        #reset-stamps {
+            padding: 9px 13px;
+            cursor: pointer;
+        }
+
+        .ble-control-buttons button:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .ble-status {
+            margin: 9px 0 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
+        }
+
+        #reset-stamps {
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-layout">
+
+        <!-- 左側メニュー -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-mark">◆</div>
+                <div>
+                    <h1>長崎県立大学</h1>
+                    <p>シーボルト校 デジタルスタンプラリー</p>
+                </div>
+            </div>
+
+            <nav class="navigation">
+                <a class="nav-link active" href="stamp.html">⌂ ホーム</a>
+                <a class="nav-link" href="#map-section">▣ マップ</a>
+                <a class="nav-link" href="#stamps-section">★ スタンプ一覧</a>
+                <a class="nav-link" href="ble.html">ⓘ BLEビーコンとは</a>
+            </nav>
+
+            <!-- シーボルト校の公式サイト -->
+            <a class="official-link"
+               href="https://www.sun.ac.jp/about/campus/siebold.html"
+               target="_blank"
+               rel="noopener noreferrer">
+                <strong>長崎県立大学 シーボルト校</strong>
+                <span>キャンパス案内を確認する ↗</span>
+            </a>
+
+            <!-- 場所の紹介動画 -->
+            <section class="video-panel">
+                <h2>この場所を動画で紹介</h2>
+                <p id="video-location">
+                    場所を検知すると紹介動画が表示されます。
+                </p>
+
+                <video id="location-video" controls playsinline>
+                    お使いのブラウザは動画再生に対応していません。
+                </video>
+
+                <p class="video-caption">
+                    ※紹介動画は準備中です。
+                </p>
+            </section>
+        </aside>
+
+        <!-- 中央：マップ -->
+        <main class="map-column">
+            <section class="panel map-panel" id="map-section">
+
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">CAMPUS NAVIGATION</p>
+                        <h2>構内マップ</h2>
+                    </div>
+
+                    <span class="floor-label" id="floor-label">1F</span>
+                </div>
+
+                <div class="floor-switcher">
+                    <button type="button" onclick="showFloor(1)">1階</button>
+                    <button type="button" onclick="showFloor(2)">2階</button>
+                    <button type="button" onclick="showFloor(3)">3階</button>
+                </div>
+
+                <p class="location-status" id="location-message">
+                    まだ現在地を取得していません。
+                </p>
+
+                <!-- BLEスキャン操作 -->
+                <section class="ble-control-panel"
+                         aria-label="BLEビーコン操作">
+
+                    <div class="ble-control-buttons">
+                        <button type="button" id="ble-start">
+                            BLEスキャン開始
+                        </button>
+
+                        <button type="button" id="ble-stop" disabled>
+                            スキャン停止
+                        </button>
+                    </div>
+
+                    <p id="ble-status"
+                       class="ble-status"
+                       role="status"
+                       aria-live="polite">
+                        スキャン停止中です。
+                        「BLEスキャン開始」を押してください。
+                    </p>
+                </section>
+
+                <div class="map-stage">
+                    <div class="map-area">
+
+                        <img id="campus-map"
+                             src="images/map-1f.jpg"
+                             alt="1階のキャンパスマップ">
+
+                        <div id="current-pin"
+                             class="current-pin"
+                             aria-label="現在地">
+                        </div>
+
+                    </div>
+                </div>
+
+                <p class="map-caption" id="map-message">
+                    信号を受信すると、現在地が地図に表示されます。
+                </p>
+
+            </section>
+        </main>
+
+        <!-- 右側：スタンプとナビゲーション情報 -->
+        <aside class="right-column">
+
+            <!-- スタンプ数 -->
+            <section class="panel progress-panel">
+
+                <div class="section-heading compact-heading">
+                    <span class="heading-icon">★</span>
+                    <h2>現在のスタンプ数</h2>
+                </div>
+
+                <div class="progress-content">
+                    <div class="stamp-symbol">★</div>
+
+                    <div class="progress-number" id="stamp-count">
+                        0 / 4
+                    </div>
+
+                    <p>個のスタンプを獲得しました！</p>
+                </div>
+
+            </section>
+
+            <!-- スタンプ一覧 -->
+            <section class="panel spots-panel" id="stamps-section">
+
+                <div class="section-heading compact-heading">
+                    <span class="heading-icon">●</span>
+                    <h2>スタンプ設置場所一覧</h2>
+                </div>
+
+                <p class="section-description">
+                    スタンプスポットの取得状況を確認できます。
+                </p>
+
+                <ul id="stamp-spot-list" class="spot-list"></ul>
+
+            </section>
+
+            <!-- 現在地・次の目的地 -->
+            <section class="panel navigation-info">
+
+                <div class="section-heading compact-heading">
+                    <span class="heading-icon">⌖</span>
+                    <h2>現在地・次の目的地</h2>
+                </div>
+
+                <div class="info-row">
+                    <span class="info-label">現在地</span>
+                    <strong id="current-place">未検知</strong>
+                </div>
+
+                <div class="info-row">
+                    <span class="info-label">検知したビーコン</span>
+                    <strong id="current-beacon">未検知</strong>
+                </div>
+
+                <div class="info-row next-destination">
+                    <span class="info-label">次のおすすめスポット</span>
+
+                    <strong id="next-destination">
+                        ビーコン信号を受信してください。
+                    </strong>
+                </div>
+
+                <p class="navigation-note" id="navigation-note">
+                    現在地が検知されると、次のスタンプスポットを案内します。
+                </p>
+
+            </section>
+
+            <!-- 開発者用テスト -->
+            <details class="panel test-panel">
+
+                <summary>開発者用：信号受信テスト</summary>
+
+                <p>
+                    実際のBLEビーコンの代わりに
+                    ボタンで動作を確認できます。
+                </p>
+
+                <div id="test-buttons"></div>
+
+                <button type="button" id="reset-stamps">
+                    スタンプ取得状況をリセット
+                </button>
+
+            </details>
+
+        </aside>
+
+    </div>
+
+    <script src="stamp.js"></script>
+
+</body>
+</html>
