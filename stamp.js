@@ -3,14 +3,14 @@
    BLEビーコン共通設定
 ======================================== */
 
-// 全ビーコンで共通のUUID
+// 全ビーコン共通のUUID
 const BEACON_UUID = "FDA50693-A4E2-4FB1-AFCF-C6EB07647825";
 
-// UUIDの比較用（ハイフンを除去）
+// UUID比較用（ハイフン除去）
 const BEACON_UUID_NORMALIZED =
     BEACON_UUID.replace(/-/g, "").toUpperCase();
 
-// Majorは全地点で1
+// 全ビーコン共通Major
 const BEACON_MAJOR = 1;
 
 // iBeaconのManufacturer ID
@@ -19,9 +19,6 @@ const APPLE_COMPANY_ID = 0x004C;
 
 /* ========================================
    ビーコンMinorと場所IDの対応
-
-   Minor 1～4：スタンプ地点
-   Minor 5～6：通過地点
 ======================================== */
 
 const beaconLocations = {
@@ -135,10 +132,7 @@ function loadStampState() {
 
     } catch (error) {
 
-        console.warn(
-            "スタンプ状態を読み込めませんでした。",
-            error
-        );
+        console.warn("スタンプ状態の読み込みエラー", error);
 
     }
 
@@ -157,10 +151,7 @@ function saveStampState() {
 
     } catch (error) {
 
-        console.warn(
-            "スタンプ状態を保存できませんでした。",
-            error
-        );
+        console.warn("スタンプ状態の保存エラー", error);
 
     }
 }
@@ -177,7 +168,6 @@ let bleScan = null;
 let lastProcessedAtByLocation = new Map();
 let detectionHistoryByMinor = new Map();
 
-// 広告を2回確認してから場所を確定
 const REQUIRED_DETECTIONS = 2;
 const DETECTION_WINDOW_MS = 6000;
 const SAME_LOCATION_COOLDOWN_MS = 5000;
@@ -215,7 +205,7 @@ function setScanButtons(isScanning) {
 
 
 /* ========================================
-   UUID・Major・Minorの解析
+   iBeaconデータ解析
 ======================================== */
 
 function parseIBeacon(dataView) {
@@ -230,7 +220,7 @@ function parseIBeacon(dataView) {
         dataView.byteLength
     );
 
-    // iBeaconの先頭2バイトを確認
+    // iBeacon形式の確認
     if (
         bytes[0] !== 0x02 ||
         bytes[1] !== 0x15
@@ -280,42 +270,111 @@ function parseIBeacon(dataView) {
 
 
 /* ========================================
-   BLE広告を受信したときの処理
+   BLE広告受信処理
 ======================================== */
 
 function handleAdvertisement(event) {
 
+    const deviceName = event.device.name || "名前なし";
+    const rssi = event.rssi;
+
+    // Manufacturer Dataの有無を確認
     if (
         !event.manufacturerData ||
         typeof event.manufacturerData.get !== "function"
     ) {
+
+        if (/R1Beacon|R2Beacon/i.test(deviceName)) {
+
+            setBLEStatus(
+                "ビーコンを検知しましたが、メーカー情報がありません。" +
+                " デバイス：" + deviceName
+            );
+
+        }
+
         return;
     }
+
+    // Manufacturer ID一覧を取得
+    const companyIds = Array.from(
+        event.manufacturerData.keys()
+    );
 
     // AppleのManufacturer IDを取得
-    const manufacturerData =
+    const data =
         event.manufacturerData.get(APPLE_COMPANY_ID);
 
-    if (!manufacturerData) {
+    // Appleの広告データがない場合
+    if (!data) {
+
+        if (/R1Beacon|R2Beacon/i.test(deviceName)) {
+
+            setBLEStatus(
+                "ビーコンを検知しましたが、iBeacon広告が確認できません。" +
+                " デバイス：" + deviceName +
+                " / RSSI：" + rssi +
+                " / Manufacturer ID：" +
+                companyIds.map(function(id) {
+                    return "0x" + id.toString(16);
+                }).join(", ")
+            );
+
+        }
+
         return;
     }
 
-    // iBeacon解析
-    const beacon = parseIBeacon(manufacturerData);
+    // iBeaconデータを解析
+    const beacon = parseIBeacon(data);
 
+    // iBeacon形式ではない場合
     if (!beacon) {
+
+        const bytes = Array.from(
+            new Uint8Array(
+                data.buffer,
+                data.byteOffset,
+                data.byteLength
+            )
+        );
+
+        const rawData = bytes.map(function(byte) {
+            return byte.toString(16).padStart(2, "0");
+        }).join(" ");
+
+        setBLEStatus(
+            "Appleの広告を受信しましたが、iBeacon形式ではありません。" +
+            " デバイス：" + deviceName +
+            " / データ：" + rawData
+        );
+
         return;
     }
 
-    // UUIDが一致するか確認
+    // UUID確認
     if (
         beacon.uuidNormalized !== BEACON_UUID_NORMALIZED
     ) {
+
+        setBLEStatus(
+            "iBeacon受信：UUIDが一致しません。" +
+            " 取得：" + beacon.uuid +
+            " / 期待：" + BEACON_UUID
+        );
+
         return;
     }
 
-    // Majorが一致するか確認
+    // Major確認
     if (beacon.major !== BEACON_MAJOR) {
+
+        setBLEStatus(
+            "iBeacon受信：Majorが一致しません。" +
+            " 取得：" + beacon.major +
+            " / 期待：" + BEACON_MAJOR
+        );
+
         return;
     }
 
@@ -325,18 +384,19 @@ function handleAdvertisement(event) {
     if (!mapping) {
 
         setBLEStatus(
-            "登録されていないMinorを受信しました：" +
+            "UUID・Major一致。未登録のMinorです：" +
             beacon.minor
         );
 
         return;
     }
 
+    const locationId = mapping.locationId;
     const now = Date.now();
-    const minorKey = String(beacon.minor);
 
-    // 検知回数を記録
-    let history = detectionHistoryByMinor.get(minorKey);
+    // Minorごとの検知履歴
+    let history =
+        detectionHistoryByMinor.get(String(beacon.minor));
 
     if (
         !history ||
@@ -350,28 +410,30 @@ function handleAdvertisement(event) {
 
     }
 
-    history.count += 1;
+    history.count++;
     history.lastSeen = now;
 
-    detectionHistoryByMinor.set(minorKey, history);
+    detectionHistoryByMinor.set(
+        String(beacon.minor),
+        history
+    );
 
-    // 2回検知するまで確定しない
+    // 2回検知するまで場所を確定しない
     if (history.count < REQUIRED_DETECTIONS) {
 
         setBLEStatus(
-            mapping.beaconName +
-            "を受信しています。確認中..."
+            "iBeaconを受信しました！確認中..." +
+            " 場所：" + locations[locationId].name +
+            " / " + history.count + "/2回"
         );
 
         return;
     }
 
-    const locationId = mapping.locationId;
-
+    // 同じ場所の連続処理を抑制
     const lastProcessedAt =
         lastProcessedAtByLocation.get(locationId) || 0;
 
-    // 同じ場所の連続検知を抑制
     if (
         currentLocationId === locationId &&
         now - lastProcessedAt < SAME_LOCATION_COOLDOWN_MS
@@ -389,10 +451,10 @@ function handleAdvertisement(event) {
     setBLEStatus(
         "検知成功：" +
         locations[locationId].name +
-        " / RSSI " + event.rssi + " dBm"
+        " / RSSI：" + rssi + " dBm"
     );
 
-    // 場所判定後、スタンプ処理へ
+    // 場所更新・スタンプ獲得
     receiveSignal(locationId, beaconLabel);
 
 }
@@ -425,7 +487,7 @@ async function startBLEScan() {
         return;
     }
 
-    if (bleScan && bleScan.active) {
+    if (bleScan) {
 
         setBLEStatus("すでにスキャン中です。");
 
@@ -434,19 +496,20 @@ async function startBLEScan() {
 
     try {
 
-        // イベント登録
+        // 前回のイベント登録を解除
         navigator.bluetooth.removeEventListener(
             "advertisementreceived",
             handleAdvertisement
         );
 
+        // 広告受信イベントを登録
         navigator.bluetooth.addEventListener(
             "advertisementreceived",
             handleAdvertisement
         );
 
         setBLEStatus(
-            "Bluetoothの許可を確認しています..."
+            "Bluetooth広告の受信を開始しています..."
         );
 
         // BLEスキャン開始
@@ -496,10 +559,7 @@ function stopBLEScan() {
 
         } catch (error) {
 
-            console.warn(
-                "BLEスキャン停止時のエラー",
-                error
-            );
+            console.warn("BLE停止エラー", error);
 
         }
 
@@ -524,7 +584,7 @@ function stopBLEScan() {
 
 
 /* ========================================
-   ビーコン信号を受信したときの処理
+   ビーコン受信時の場所更新
 ======================================== */
 
 function receiveSignal(locationId, beaconLabel) {
@@ -541,7 +601,7 @@ function receiveSignal(locationId, beaconLabel) {
         return;
     }
 
-    // 現在地とフロアを更新
+    // 現在地・ビーコンを更新
     currentLocationId = locationId;
 
     currentBeaconLabel =
@@ -562,7 +622,7 @@ function receiveSignal(locationId, beaconLabel) {
         return;
     }
 
-    // 未取得の場合だけスタンプを追加
+    // 取得済みでなければスタンプ追加
     if (!stamps[locationId]) {
 
         stamps[locationId] = true;
@@ -581,7 +641,7 @@ function receiveSignal(locationId, beaconLabel) {
         return;
     }
 
-    // 取得済みの場合は重複取得しない
+    // 取得済みなら重複取得しない
     updateNavigationInfo();
 
 }
@@ -609,13 +669,12 @@ function showFloor(floor) {
 
     } else {
 
-        // 2階・3階は共通マップ
         map.src = "images/map-upper.jpg";
         map.alt = floor + "階のキャンパスマップ";
 
     }
 
-    // 選択中フロアに現在地がある場合
+    // 現在地が選択中フロアにある場合
     if (
         currentLocationId !== null &&
         locations[currentLocationId].floor === floor
@@ -651,7 +710,7 @@ function showFloor(floor) {
 
     }
 
-    // フロアボタンの強調表示
+    // フロアボタンの強調
     document.querySelectorAll(".floor-switcher button")
         .forEach(function(button) {
 
@@ -672,7 +731,7 @@ function showFloor(floor) {
 
 
 /* ========================================
-   現在地の表示
+   現在地表示
 ======================================== */
 
 function updateLocationInfo() {
@@ -731,14 +790,14 @@ function updateNavigationInfo() {
 
     currentBeacon.textContent = currentBeaconLabel;
 
-    // 未取得スタンプを取得
+    // 未取得のスタンプ地点
     const remainingSpots = Object.keys(stamps).filter(
         function(id) {
             return stamps[id] === false;
         }
     );
 
-    // すべて取得済みの場合
+    // 全スタンプ取得済み
     if (remainingSpots.length === 0) {
 
         nextDestination.textContent =
@@ -750,7 +809,7 @@ function updateNavigationInfo() {
         return;
     }
 
-    // 現在地が未取得のスタンプ地点の場合
+    // 現在地が未取得スタンプ地点
     if (
         location.stamp &&
         !stamps[currentLocationId]
@@ -766,7 +825,7 @@ function updateNavigationInfo() {
         return;
     }
 
-    // 次の未取得スポットを案内
+    // 次の目的地を案内
     const nextId = remainingSpots[0];
 
     const nextLocation = locations[nextId];
@@ -784,7 +843,7 @@ function updateNavigationInfo() {
 
 
 /* ========================================
-   スタンプ数の表示
+   スタンプ数表示
 ======================================== */
 
 function updateStampDisplay() {
@@ -801,7 +860,7 @@ function updateStampDisplay() {
 
 
 /* ========================================
-   スタンプスポット一覧
+   スタンプ設置場所一覧
 ======================================== */
 
 function updateStampSpotList() {
@@ -815,7 +874,7 @@ function updateStampSpotList() {
 
         const location = locations[locationId];
 
-        // スタンプ地点だけ表示
+        // 通過地点は表示しない
         if (!location.stamp) {
             return;
         }
@@ -885,7 +944,6 @@ function updateVideo() {
 
     } else {
 
-        // 動画が未完成なら読み込まない
         video.removeAttribute("src");
 
         video.load();
@@ -1019,7 +1077,8 @@ window.addEventListener("pagehide", function() {
 
         } catch (error) {
 
-            // ページ終了時は停止処理の失敗を無視
+            console.warn("ページ終了時のBLE停止エラー", error);
+
         }
 
     }
