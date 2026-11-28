@@ -168,6 +168,7 @@ let bleScan = null;
 let lastProcessedAtByLocation = new Map();
 let detectionHistoryByMinor = new Map();
 
+// 現在は1回の正常な広告受信で判定
 const REQUIRED_DETECTIONS = 1;
 const DETECTION_WINDOW_MS = 6000;
 const SAME_LOCATION_COOLDOWN_MS = 5000;
@@ -283,45 +284,15 @@ function handleAdvertisement(event) {
         !event.manufacturerData ||
         typeof event.manufacturerData.get !== "function"
     ) {
-
-        if (/R1Beacon|R2Beacon/i.test(deviceName)) {
-
-            setBLEStatus(
-                "ビーコンを検知しましたが、メーカー情報がありません。" +
-                " デバイス：" + deviceName
-            );
-
-        }
-
         return;
     }
-
-    // Manufacturer ID一覧を取得
-    const companyIds = Array.from(
-        event.manufacturerData.keys()
-    );
 
     // AppleのManufacturer IDを取得
     const data =
         event.manufacturerData.get(APPLE_COMPANY_ID);
 
-    // Appleの広告データがない場合
+    // Device infoなど、iBeacon以外の広告は無視する
     if (!data) {
-
-        if (/R1Beacon|R2Beacon/i.test(deviceName)) {
-
-            setBLEStatus(
-                "ビーコンを検知しましたが、iBeacon広告が確認できません。" +
-                " デバイス：" + deviceName +
-                " / RSSI：" + rssi +
-                " / Manufacturer ID：" +
-                companyIds.map(function(id) {
-                    return "0x" + id.toString(16);
-                }).join(", ")
-            );
-
-        }
-
         return;
     }
 
@@ -418,13 +389,12 @@ function handleAdvertisement(event) {
         history
     );
 
-    // 2回検知するまで場所を確定しない
+    // 必要回数の検知を確認
     if (history.count < REQUIRED_DETECTIONS) {
 
         setBLEStatus(
             "iBeaconを受信しました！確認中..." +
-            " 場所：" + locations[locationId].name +
-            " / " + history.count + "/2回"
+            " 場所：" + locations[locationId].name
         );
 
         return;
