@@ -34,67 +34,72 @@ const beaconLocations = {
 /* ========================================
    場所の設定
    x・yはマップ上の位置（％）
-   現在は仮の座標
 ======================================== */
 
 const locations = {
 
+    // 1階：フューチャーコリドー前
     spot01: {
         name: "フューチャーコリドー前",
         floor: 1,
         stamp: true,
-        x: 50,
-        y: 50,
+        x: 81.5,
+        y: 39.1,
         nearby: ["フューチャーコリドー"],
         video: ""
     },
 
+    // 1階：情報セキュリティ演習室前
     spot02: {
         name: "情報セキュリティ演習室前",
         floor: 1,
         stamp: true,
-        x: 50,
-        y: 50,
+        x: 33.5,
+        y: 55.2,
         nearby: ["情報セキュリティ演習室"],
         video: ""
     },
 
+    // 2階：コミュニケーション・ワークスペース前
     spot03: {
         name: "コミュニケーション・ワークスペース前",
         floor: 2,
         stamp: true,
-        x: 50,
-        y: 50,
+        x: 50.9,
+        y: 30.3,
         nearby: ["コミュニケーション・ワークスペース"],
         video: ""
     },
 
+    // 3階：学生実験室前
     spot04: {
         name: "学生実験室前",
         floor: 3,
         stamp: true,
-        x: 50,
-        y: 50,
+        x: 19.7,
+        y: 8.8,
         nearby: ["学生実験室"],
         video: ""
     },
 
+    // 2階：階段踊り場（通過地点）
     stair01: {
         name: "2階階段踊り場",
         floor: 2,
         stamp: false,
-        x: 50,
-        y: 50,
+        x: 16,
+        y: 2,
         nearby: ["階段"],
         video: ""
     },
 
+    // 3階：階段踊り場（通過地点）
     stair02: {
         name: "3階階段踊り場",
         floor: 3,
         stamp: false,
-        x: 50,
-        y: 50,
+        x: 16,
+        y: 2,
         nearby: ["階段"],
         video: ""
     }
@@ -168,7 +173,7 @@ let bleScan = null;
 let lastProcessedAtByLocation = new Map();
 let detectionHistoryByMinor = new Map();
 
-// 現在は1回の正常な広告受信で判定
+// 1回の正常な広告受信で判定
 const REQUIRED_DETECTIONS = 1;
 const DETECTION_WINDOW_MS = 6000;
 const SAME_LOCATION_COOLDOWN_MS = 5000;
@@ -291,7 +296,7 @@ function handleAdvertisement(event) {
     const data =
         event.manufacturerData.get(APPLE_COMPANY_ID);
 
-    // Device infoなど、iBeacon以外の広告は無視する
+    // Device infoなど、iBeacon以外の広告は無視
     if (!data) {
         return;
     }
@@ -639,6 +644,7 @@ function showFloor(floor) {
 
     } else {
 
+        // 2階・3階は共通マップ
         map.src = "images/map-upper.jpg";
         map.alt = floor + "階のキャンパスマップ";
 
