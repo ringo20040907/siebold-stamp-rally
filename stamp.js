@@ -6,7 +6,7 @@
 // 全ビーコン共通のUUID
 const BEACON_UUID = "FDA50693-A4E2-4FB1-AFCF-C6EB07647825";
 
-// UUID比較用（ハイフン除去）
+// UUID比較用
 const BEACON_UUID_NORMALIZED =
     BEACON_UUID.replace(/-/g, "").toUpperCase();
 
@@ -87,8 +87,8 @@ const locations = {
         name: "2階階段踊り場",
         floor: 2,
         stamp: false,
-        x: 16,
-        y: 2,
+        x: 84,
+        y: 97,
         nearby: ["階段"],
         video: ""
     },
@@ -98,8 +98,8 @@ const locations = {
         name: "3階階段踊り場",
         floor: 3,
         stamp: false,
-        x: 16,
-        y: 2,
+        x: 84,
+        y: 97,
         nearby: ["階段"],
         video: ""
     }
