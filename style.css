@@ -1,4 +1,8 @@
 
+/* ========================================
+   基本設定
+======================================== */
+
 * {
     box-sizing: border-box;
 }
@@ -32,6 +36,11 @@ a {
     -webkit-tap-highlight-color: transparent;
 }
 
+
+/* ========================================
+   全体レイアウト
+======================================== */
+
 .app-layout {
     display: grid;
     grid-template-columns: 220px minmax(0, 1.12fr) minmax(340px, 1fr);
@@ -41,11 +50,27 @@ a {
     align-items: start;
 }
 
-/* 左側メニュー */
+.map-column,
+.right-column {
+    min-width: 0;
+}
+
+.right-column {
+    display: grid;
+    gap: 12px;
+}
+
+
+/* ========================================
+   左側メニュー
+======================================== */
 
 .sidebar {
     position: sticky;
     top: 14px;
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
     min-width: 0;
     min-height: calc(100vh - 28px);
     padding: 16px 10px;
@@ -130,17 +155,10 @@ a {
     color: var(--navy);
 }
 
-/* 共通パネル */
 
-.map-column,
-.right-column {
-    min-width: 0;
-}
-
-.right-column {
-    display: grid;
-    gap: 12px;
-}
+/* ========================================
+   共通パネル
+======================================== */
 
 .panel {
     min-width: 0;
@@ -201,13 +219,16 @@ a {
     font-weight: bold;
 }
 
-/* 中央の地図 */
+
+/* ========================================
+   中央のマップ
+======================================== */
 
 .map-panel {
     display: flex;
     flex-direction: column;
     height: calc(100vh - 28px);
-    min-height: 500px;
+    min-height: 560px;
     overflow: hidden;
 }
 
@@ -242,37 +263,86 @@ a {
     font-size: 12px;
 }
 
+/* BLE操作エリア */
+
+.ble-control-panel {
+    flex: 0 0 auto;
+    margin: 0 0 10px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #ffffff;
+}
+
+.ble-control-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ble-control-buttons button {
+    padding: 9px 13px;
+    border: 0;
+    border-radius: 7px;
+    background: var(--blue);
+    color: #ffffff;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.ble-control-buttons button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.ble-status {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* マップ表示領域 */
+
 .map-stage {
-    flex: 1;
+    flex: 1 1 0%;
     display: flex;
     align-items: center;
     justify-content: center;
+    min-width: 0;
     min-height: 0;
     overflow: hidden;
     border-radius: 9px;
     background: #fbfdff;
 }
 
+/* 元画像とピンの基準領域 */
 .map-area {
     position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: fit-content;
+    display: block;
+    flex: 0 1 auto;
+    height: 100%;
+    width: auto;
+    aspect-ratio: 340 / 861;
     max-width: 100%;
     max-height: 100%;
-    overflow: hidden;
+    min-height: 0;
+    margin: 0 auto;
+    overflow: visible;
 }
 
+/* マップ画像 */
 .map-area img {
     display: block;
-    width: auto;
-    height: auto;
-    max-width: 100%;
-    max-height: calc(100vh - 190px);
-    object-fit: contain;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: fill;
 }
 
+/* 現在地ピン */
 .current-pin {
     display: none;
     position: absolute;
@@ -284,6 +354,7 @@ a {
     background: #e53935;
     box-shadow: 0 1px 7px rgba(0, 0, 0, 0.35);
     transform: translate(-50%, -50%);
+    pointer-events: none;
 }
 
 .current-pin::after {
@@ -299,12 +370,16 @@ a {
 }
 
 .map-caption {
+    flex: 0 0 auto;
     margin: 9px 0 0;
     color: var(--muted);
     font-size: 11px;
 }
 
-/* スタンプ取得状況 */
+
+/* ========================================
+   スタンプ取得状況
+======================================== */
 
 .progress-content {
     display: flex;
@@ -342,7 +417,10 @@ a {
     font-size: 12px;
 }
 
-/* スタンプスポット一覧 */
+
+/* ========================================
+   スタンプスポット一覧
+======================================== */
 
 .section-description {
     margin: -4px 0 12px;
@@ -389,8 +467,9 @@ a {
     font-size: 11px;
 }
 
-.spot-list li:has-text("取得済み") {
-    border-color: #d5eddf;
+.spot-list li.collected {
+    border-color: #cde9d9;
+    background: #f5fcf7;
 }
 
 .nearby-panel {
@@ -411,7 +490,10 @@ a {
     font-size: 12px;
 }
 
-/* 使い方・テスト欄 */
+
+/* ========================================
+   使い方・テスト欄
+======================================== */
 
 .help-panel {
     display: flex;
@@ -458,117 +540,17 @@ a {
     cursor: pointer;
 }
 
-/* タブレット */
-
-@media (max-width: 1100px) {
-    .app-layout {
-        grid-template-columns: 170px minmax(0, 1fr);
-    }
-
-    .sidebar {
-        grid-row: 1 / span 2;
-    }
-
-    .right-column {
-        grid-column: 2;
-    }
-
-    .map-panel {
-        height: 650px;
-    }
-
-    .map-area img {
-        max-height: 530px;
-    }
-
-    .brand {
-        align-items: flex-start;
-    }
-
-    .brand h1 {
-        white-space: normal;
-        font-size: 15px;
-    }
-
-    .brand p {
-        white-space: normal;
-    }
+#reset-stamps {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 7px;
+    background: #e9eef5;
+    color: var(--navy);
+    font-size: 12px;
+    cursor: pointer;
 }
 
-/* スマートフォン */
-
-@media (max-width: 650px) {
-    .app-layout {
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        padding: 10px;
-    }
-
-    .sidebar {
-        position: static;
-        width: 100%;
-        min-height: 0;
-        padding: 8px;
-        border-right: 0;
-        border-bottom: 1px solid var(--border);
-    }
-
-    .brand {
-        padding: 4px 4px 12px;
-    }
-
-    .navigation {
-        display: flex;
-        gap: 5px;
-        overflow-x: auto;
-    }
-
-    .nav-link {
-        flex: 1 0 auto;
-        justify-content: center;
-        gap: 5px;
-        min-height: 42px;
-        padding: 8px;
-        font-size: 12px;
-    }
-
-    .nav-icon {
-        width: auto;
-        font-size: 17px;
-    }
-
-    .sidebar-note {
-        display: none;
-    }
-
-    .map-column,
-    .right-column {
-        width: 100%;
-    }
-
-    .map-panel {
-        height: min(75vh, 680px);
-        min-height: 400px;
-        padding: 13px;
-    }
-
-    .map-area img {
-        max-height: calc(75vh - 170px);
-    }
-
-    .panel {
-        padding: 14px;
-    }
-
-    .section-heading h2 {
-        font-size: 17px;
-    }
-
-    .progress-content {
-        gap: 10px;
-    }
-}
 
 /* ========================================
    公式サイトリンク
@@ -601,16 +583,10 @@ a {
     background: #dcecff;
 }
 
+
 /* ========================================
    左下の紹介動画
 ======================================== */
-
-.sidebar {
-    display: flex;
-    flex-direction: column;
-    align-self: stretch;
-    min-height: calc(100vh - 28px);
-}
 
 .video-panel {
     margin-top: auto;
@@ -644,6 +620,7 @@ a {
 .video-caption {
     color: var(--muted);
 }
+
 
 /* ========================================
    現在地・次の目的地
@@ -686,11 +663,6 @@ a {
     font-size: 11px;
 }
 
-/* 取得済みのスタンプ */
-.spot-list li.collected {
-    border-color: #cde9d9;
-    background: #f5fcf7;
-}
 
 /* ========================================
    BLEビーコン説明ページ
@@ -699,7 +671,7 @@ a {
 .explanation-page {
     min-height: 100vh;
     padding: 24px;
-    background: var(--background, #f4f7fb);
+    background: var(--background);
 }
 
 .explanation-content {
@@ -727,6 +699,8 @@ a {
     margin-bottom: 16px;
     padding: 22px;
     background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 13px;
 }
 
 .explanation-card h2 {
@@ -763,13 +737,42 @@ a {
     opacity: 0.85;
 }
 
+
 /* ========================================
-   画面が小さい場合
+   タブレット対応
 ======================================== */
 
 @media (max-width: 1100px) {
+
+    .app-layout {
+        grid-template-columns: 170px minmax(0, 1fr);
+    }
+
     .sidebar {
+        grid-row: 1 / span 2;
         min-height: 0;
+    }
+
+    .right-column {
+        grid-column: 2;
+    }
+
+    .map-panel {
+        height: 650px;
+        min-height: 560px;
+    }
+
+    .brand {
+        align-items: flex-start;
+    }
+
+    .brand h1 {
+        white-space: normal;
+        font-size: 15px;
+    }
+
+    .brand p {
+        white-space: normal;
     }
 
     .video-panel {
@@ -777,13 +780,123 @@ a {
     }
 }
 
+
+/* ========================================
+   スマートフォン対応
+======================================== */
+
 @media (max-width: 650px) {
+
+    .app-layout {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 10px;
+    }
+
+    .sidebar {
+        position: static;
+        width: 100%;
+        min-height: 0;
+        padding: 8px;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+        padding: 4px 4px 12px;
+    }
+
+    .brand h1 {
+        white-space: nowrap;
+        font-size: 17px;
+    }
+
+    .brand p {
+        white-space: normal;
+    }
+
+    .navigation {
+        display: flex;
+        gap: 5px;
+        overflow-x: auto;
+    }
+
+    .nav-link {
+        flex: 1 0 auto;
+        justify-content: center;
+        gap: 5px;
+        min-height: 42px;
+        padding: 8px;
+        font-size: 12px;
+    }
+
+    .nav-icon {
+        width: auto;
+        font-size: 17px;
+    }
+
+    .sidebar-note {
+        display: none;
+    }
+
     .official-link {
         margin-bottom: 10px;
     }
 
     .video-panel {
         margin-top: 12px;
+    }
+
+    .map-column,
+    .right-column {
+        width: 100%;
+    }
+
+    /* スマートフォンでもマップ全体を表示 */
+    .map-panel {
+        height: min(92vh, 850px);
+        min-height: 560px;
+        padding: 12px;
+    }
+
+    .map-stage {
+        flex: 1 1 0%;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+    }
+
+    .map-area {
+        height: 100%;
+        width: auto;
+        aspect-ratio: 340 / 861;
+        max-width: 100%;
+        max-height: 100%;
+        margin: 0 auto;
+        overflow: visible;
+    }
+
+    .map-area img {
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        object-fit: fill;
+    }
+
+    .panel {
+        padding: 14px;
+    }
+
+    .section-heading h2 {
+        font-size: 17px;
+    }
+
+    .progress-content {
+        gap: 10px;
     }
 
     .navigation-info .info-row {
@@ -801,106 +914,31 @@ a {
     .explanation-card {
         padding: 16px;
     }
-
-    
-/* ========================================
-   マップ全体を一画面に表示する設定
-======================================== */
-
-/* マップパネルの高さ */
-.map-panel {
-    display: flex;
-    flex-direction: column;
-    height: calc(100vh - 28px);
-    min-height: 560px;
-    overflow: hidden;
 }
 
-/* マップ表示領域 */
-.map-stage {
-    flex: 1 1 0%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 0;
-    overflow: hidden;
-}
-
-/* マップ画像とピンの基準領域 */
-.map-area {
-    position: relative;
-    display: block;
-    flex: 0 1 auto;
-    height: 100%;
-    width: auto;
-    aspect-ratio: 340 / 861;
-    max-width: 100%;
-    max-height: 100%;
-    margin: 0 auto;
-    overflow: visible;
-}
-
-/* マップ画像 */
-.map-area img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    max-height: none;
-    object-fit: fill;
-}
-
-/* 現在地ピン */
-.current-pin {
-    position: absolute;
-    z-index: 2;
-    width: 20px;
-    height: 20px;
-    border: 3px solid #ffffff;
-    border-radius: 50%;
-    background: #e53935;
-    box-shadow: 0 1px 7px rgba(0, 0, 0, 0.35);
-    transform: translate(-50%, -50%);
-}
 
 /* ========================================
-   スマートフォン対応
+   画面が非常に小さい場合
 ======================================== */
 
-@media (max-width: 650px) {
+@media (max-width: 380px) {
 
     .map-panel {
-        height: min(92vh, 820px);
-        min-height: 560px;
-        padding: 12px;
+        height: 90vh;
+        min-height: 520px;
     }
 
-    .map-stage {
-        flex: 1 1 0%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 0;
-        overflow: hidden;
+    .panel {
+        padding: 11px;
     }
 
-    .map-area {
-        height: 100%;
-        width: auto;
-        aspect-ratio: 340 / 861;
-        max-width: 100%;
-        max-height: 100%;
-        overflow: visible;
-        margin: 0 auto;
+    .section-heading h2 {
+        font-size: 15px;
     }
 
-    .map-area img {
-        width: 100%;
-        height: 100%;
-        max-width: none;
-        max-height: none;
+    .ble-control-buttons button {
+        font-size: 12px;
+        padding: 8px 10px;
     }
 
 }
-
-    
