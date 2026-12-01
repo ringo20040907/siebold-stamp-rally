@@ -801,4 +801,50 @@ a {
     .explanation-card {
         padding: 16px;
     }
+
+    
+/* ========================================
+   マップ全体を表示するための修正
+======================================== */
+
+/* マップ表示領域を上下にスクロール可能にする */
+.map-stage {
+    overflow-y: auto;
+    overflow-x: hidden;
+    align-items: flex-start;
+}
+
+/* マップ画像の表示領域を制限しない */
+.map-area {
+    max-height: none;
+    overflow: visible;
+}
+
+/* 元の画像を縦方向に縮小しない */
+.map-area img {
+    max-height: none;
+}
+
+/* ========================================
+   スマートフォン対応
+======================================== */
+
+@media (max-width: 650px) {
+
+    .map-stage {
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .map-area {
+        max-height: none;
+        overflow: visible;
+    }
+
+    .map-area img {
+        max-height: none;
+    }
+
+}
+
 }
