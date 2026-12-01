@@ -804,25 +804,63 @@ a {
 
     
 /* ========================================
-   マップ全体を表示するための修正
+   マップ全体を一画面に表示する設定
 ======================================== */
 
-/* マップ表示領域を上下にスクロール可能にする */
-.map-stage {
-    overflow-y: auto;
-    overflow-x: hidden;
-    align-items: flex-start;
+/* マップパネルの高さ */
+.map-panel {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 28px);
+    min-height: 560px;
+    overflow: hidden;
 }
 
-/* マップ画像の表示領域を制限しない */
+/* マップ表示領域 */
+.map-stage {
+    flex: 1 1 0%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    overflow: hidden;
+}
+
+/* マップ画像とピンの基準領域 */
 .map-area {
-    max-height: none;
+    position: relative;
+    display: block;
+    flex: 0 1 auto;
+    height: 100%;
+    width: auto;
+    aspect-ratio: 340 / 861;
+    max-width: 100%;
+    max-height: 100%;
+    margin: 0 auto;
     overflow: visible;
 }
 
-/* 元の画像を縦方向に縮小しない */
+/* マップ画像 */
 .map-area img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
     max-height: none;
+    object-fit: fill;
+}
+
+/* 現在地ピン */
+.current-pin {
+    position: absolute;
+    z-index: 2;
+    width: 20px;
+    height: 20px;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    background: #e53935;
+    box-shadow: 0 1px 7px rgba(0, 0, 0, 0.35);
+    transform: translate(-50%, -50%);
 }
 
 /* ========================================
@@ -831,20 +869,38 @@ a {
 
 @media (max-width: 650px) {
 
+    .map-panel {
+        height: min(92vh, 820px);
+        min-height: 560px;
+        padding: 12px;
+    }
+
     .map-stage {
-        overflow-y: auto;
-        overflow-x: hidden;
+        flex: 1 1 0%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 0;
+        overflow: hidden;
     }
 
     .map-area {
-        max-height: none;
+        height: 100%;
+        width: auto;
+        aspect-ratio: 340 / 861;
+        max-width: 100%;
+        max-height: 100%;
         overflow: visible;
+        margin: 0 auto;
     }
 
     .map-area img {
+        width: 100%;
+        height: 100%;
+        max-width: none;
         max-height: none;
     }
 
 }
 
-}
+    
