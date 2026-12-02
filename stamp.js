@@ -282,7 +282,6 @@ function parseIBeacon(dataView) {
 function handleAdvertisement(event) {
 
     const deviceName = event.device.name || "名前なし";
-    const rssi = event.rssi;
 
     // Manufacturer Dataの有無を確認
     if (
@@ -425,8 +424,7 @@ function handleAdvertisement(event) {
 
     setBLEStatus(
         "検知成功：" +
-        locations[locationId].name +
-        " / RSSI：" + rssi + " dBm"
+        locations[locationId].name 
     );
 
     // 場所更新・スタンプ獲得
