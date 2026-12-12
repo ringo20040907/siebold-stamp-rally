@@ -1,4 +1,3 @@
-
 /* ========================================
    BLEビーコン共通設定
 ======================================== */
@@ -170,13 +169,21 @@ let selectedFloor = 1;
 
 let bleScan = null;
 
-let lastProcessedAtByLocation = new Map();
 let detectionHistoryByMinor = new Map();
 
-// 1回の正常な広告受信で判定
-const REQUIRED_DETECTIONS = 1;
+// RSSIによる検知条件
+const RSSI_THRESHOLD_BY_MINOR = {
+    1: -75, // R1Beacon
+    2: -75, // R2Beacon
+    3: -75, // R3Beacon
+    4: -75, // R4Beacon
+    5: -75, // R5Beacon（階段）
+    6: -75  // R6Beacon（階段）
+};
+
+// 6秒間に必要な受信回数
+const REQUIRED_DETECTIONS = 5;
 const DETECTION_WINDOW_MS = 6000;
-const SAME_LOCATION_COOLDOWN_MS = 5000;
 
 
 /* ========================================
@@ -208,7 +215,6 @@ function setScanButtons(isScanning) {
     }
 
 }
-
 
 /* ========================================
    iBeaconデータ解析
@@ -366,56 +372,67 @@ function handleAdvertisement(event) {
         return;
     }
 
-    const locationId = mapping.locationId;
-    const now = Date.now();
+    // RSSIを取得
+    const rssi = event.rssi;
 
-    // Minorごとの検知履歴
-    let history =
-        detectionHistoryByMinor.get(String(beacon.minor));
-
-    if (
-        !history ||
-        now - history.lastSeen > DETECTION_WINDOW_MS
-    ) {
-
-        history = {
-            count: 0,
-            lastSeen: now
-        };
-
+    // RSSIが取得できない場合は判定しない
+    if (typeof rssi !== "number") {
+        return;
     }
 
-    history.count++;
-    history.lastSeen = now;
+    // ビーコンごとのRSSI閾値を取得
+    const rssiThreshold =
+        RSSI_THRESHOLD_BY_MINOR[beacon.minor];
 
-    detectionHistoryByMinor.set(
-        String(beacon.minor),
-        history
-    );
+    if (typeof rssiThreshold !== "number") {
+        return;
+    }
 
-    // 必要回数の検知を確認
+    const locationId = mapping.locationId;
+    const minorKey = String(beacon.minor);
+    const now = Date.now();
+
+    // Minorごとの検知履歴を取得
+    let history = detectionHistoryByMinor.get(minorKey);
+
+    // 初回、または6秒間の判定時間が終了した場合はリセット
+    if (
+        !history ||
+        now - history.windowStart >= DETECTION_WINDOW_MS
+    ) {
+        history = {
+            count: 0,
+            windowStart: now
+        };
+    }
+
+    // RSSIが閾値以上の場合だけ回数を加算
+    if (rssi >= rssiThreshold) {
+        history.count++;
+    }
+
+    detectionHistoryByMinor.set(minorKey, history);
+
+    // 5回に達していない場合は判定を継続
     if (history.count < REQUIRED_DETECTIONS) {
 
         setBLEStatus(
-            "iBeaconを受信しました！確認中..." +
-            " 場所：" + locations[locationId].name
+            "RSSI確認中：" +
+            locations[locationId].name +
+            "（" + history.count +
+            " / " + REQUIRED_DETECTIONS +
+            "回、RSSI：" + rssi + " dBm）"
         );
 
         return;
     }
 
-    // 同じ場所の連続処理を抑制
-    const lastProcessedAt =
-        lastProcessedAtByLocation.get(locationId) || 0;
-
-    if (
-        currentLocationId === locationId &&
-        now - lastProcessedAt < SAME_LOCATION_COOLDOWN_MS
-    ) {
-        return;
-    }
-
-    lastProcessedAtByLocation.set(locationId, now);
+    // 5回に達したため履歴をリセット
+    // クールタイムは設けず、次の判定をすぐに開始する
+    detectionHistoryByMinor.set(minorKey, {
+        count: 0,
+        windowStart: now
+    });
 
     const beaconLabel =
         mapping.beaconName +
@@ -424,14 +441,13 @@ function handleAdvertisement(event) {
 
     setBLEStatus(
         "検知成功：" +
-        locations[locationId].name 
+        locations[locationId].name
     );
 
     // 場所更新・スタンプ獲得
     receiveSignal(locationId, beaconLabel);
 
 }
-
 
 /* ========================================
    BLEスキャン開始
@@ -684,25 +700,7 @@ function showFloor(floor) {
 
     }
 
-    // フロアボタンの強調
-    document.querySelectorAll(".floor-switcher button")
-        .forEach(function(button) {
-
-            button.classList.remove("active-floor");
-
-        });
-
-    const buttons =
-        document.querySelectorAll(".floor-switcher button");
-
-    if (buttons[floor - 1]) {
-
-        buttons[floor - 1].classList.add("active-floor");
-
-    }
-
 }
-
 
 /* ========================================
    現在地表示
@@ -1065,3 +1063,9 @@ window.addEventListener("pagehide", function() {
 ======================================== */
 
 initialize();
+
+
+
+
+
+
