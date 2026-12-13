@@ -575,15 +575,6 @@ function stopBLEScan() {
 /* ========================================
    ビーコン受信時の場所更新
 ======================================== */
-function showStampModal(locationName) {
-    const modal = document.getElementById("stamp-modal");
-    const message = document.getElementById("stamp-modal-message");
-
-    message.textContent =
-        "「" + locationName + "」のスタンプを獲得しました！";
-
-    modal.hidden = false;
-}
 
 function receiveSignal(locationId, beaconLabel) {
 
@@ -631,7 +622,10 @@ function receiveSignal(locationId, beaconLabel) {
         updateStampSpotList();
         updateNavigationInfo();
 
-       showStampModal(location.name);
+       alert(
+    "「" + location.name +
+    "」のスタンプを獲得しました！"
+);
 
         return;
     }
@@ -1062,14 +1056,6 @@ window.addEventListener("pagehide", function() {
     }
 
 });
-
-/* ========================================
-   スタンプ獲得通知のボタン処理
-======================================== */
-document.getElementById("stamp-modal-close")
-    .addEventListener("click", function() {
-        document.getElementById("stamp-modal").hidden = true;
-    });
 
 initialize();
 
