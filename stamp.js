@@ -1063,10 +1063,13 @@ window.addEventListener("pagehide", function() {
 
 });
 
-
 /* ========================================
-   システム起動
+   スタンプ獲得通知のボタン処理
 ======================================== */
+document.getElementById("stamp-modal-close")
+    .addEventListener("click", function() {
+        document.getElementById("stamp-modal").hidden = true;
+    });
 
 initialize();
 
