@@ -575,6 +575,15 @@ function stopBLEScan() {
 /* ========================================
    ビーコン受信時の場所更新
 ======================================== */
+function showStampModal(locationName) {
+    const modal = document.getElementById("stamp-modal");
+    const message = document.getElementById("stamp-modal-message");
+
+    message.textContent =
+        "「" + locationName + "」のスタンプを獲得しました！";
+
+    modal.hidden = false;
+}
 
 function receiveSignal(locationId, beaconLabel) {
 
@@ -622,10 +631,7 @@ function receiveSignal(locationId, beaconLabel) {
         updateStampSpotList();
         updateNavigationInfo();
 
-        alert(
-            "「" + location.name +
-            "」のスタンプを獲得しました！"
-        );
+       showStampModal(location.name);
 
         return;
     }
