@@ -1,24 +1,16 @@
-/* ========================================
-   BLEビーコン共通設定
-======================================== */
 
-// 全ビーコン共通のUUID
+   //BLEビーコン共通設定
+
 const BEACON_UUID = "FDA50693-A4E2-4FB1-AFCF-C6EB07647825";
 
-// UUID比較用
 const BEACON_UUID_NORMALIZED =
     BEACON_UUID.replace(/-/g, "").toUpperCase();
 
-// 全ビーコン共通Major
 const BEACON_MAJOR = 1;
 
-// iBeaconのManufacturer ID
 const APPLE_COMPANY_ID = 0x004C;
 
-
-/* ========================================
-   ビーコンMinorと場所IDの対応
-======================================== */
+   //場所の照らし合わせ
 
 const beaconLocations = {
     1: { locationId: "spot01", beaconName: "R1Beacon" },
@@ -29,15 +21,8 @@ const beaconLocations = {
     6: { locationId: "stair02", beaconName: "R6Beacon" }
 };
 
-
-/* ========================================
-   場所の設定
-   x・yはマップ上の位置（％）
-======================================== */
-
 const locations = {
 
-    // 1階：フューチャーコリドー前
     spot01: {
         name: "フューチャーコリドー前",
         floor: 1,
@@ -48,7 +33,6 @@ const locations = {
         video: ""
     },
 
-    // 1階：情報セキュリティ演習室前
     spot02: {
         name: "情報セキュリティ演習室前",
         floor: 1,
@@ -59,7 +43,6 @@ const locations = {
         video: ""
     },
 
-    // 2階：コミュニケーション・ワークスペース前
     spot03: {
         name: "コミュニケーション・ワークスペース前",
         floor: 2,
@@ -70,7 +53,6 @@ const locations = {
         video: ""
     },
 
-    // 3階：学生実験室前
     spot04: {
         name: "学生実験室前",
         floor: 3,
@@ -81,7 +63,6 @@ const locations = {
         video: ""
     },
 
-    // 2階：階段踊り場（通過地点）
     stair01: {
         name: "2階階段踊り場",
         floor: 2,
@@ -92,7 +73,6 @@ const locations = {
         video: ""
     },
 
-    // 3階：階段踊り場（通過地点）
     stair02: {
         name: "3階階段踊り場",
         floor: 3,
@@ -104,10 +84,7 @@ const locations = {
     }
 };
 
-
-/* ========================================
-   スタンプ状態の保存
-======================================== */
+ //スタンプ状態の保存
 
 const STAMP_STORAGE_KEY = "sieboldDigitalStampStateV1";
 
@@ -171,7 +148,7 @@ let bleScan = null;
 
 let detectionHistoryByMinor = new Map();
 
-// RSSIによる検知条件
+ // RSSIによる検知条件
 const RSSI_THRESHOLD_BY_MINOR = {
     1: -75, // R1Beacon
     2: -75, // R2Beacon
@@ -185,10 +162,7 @@ const RSSI_THRESHOLD_BY_MINOR = {
 const REQUIRED_DETECTIONS = 5;
 const DETECTION_WINDOW_MS = 6000;
 
-
-/* ========================================
-   BLE画面表示
-======================================== */
+ //BLE画面表示
 
 function setBLEStatus(message) {
 
@@ -216,9 +190,7 @@ function setScanButtons(isScanning) {
 
 }
 
-/* ========================================
-   iBeaconデータ解析
-======================================== */
+ //データ解析
 
 function parseIBeacon(dataView) {
 
@@ -280,36 +252,30 @@ function parseIBeacon(dataView) {
 
 }
 
-
-/* ========================================
-   BLE広告受信処理
-======================================== */
+ //BLE広告受信処理
 
 function handleAdvertisement(event) {
 
     const deviceName = event.device.name || "名前なし";
 
-    // Manufacturer Dataの有無を確認
     if (
         !event.manufacturerData ||
         typeof event.manufacturerData.get !== "function"
     ) {
         return;
     }
-
-    // AppleのManufacturer IDを取得
+   
     const data =
         event.manufacturerData.get(APPLE_COMPANY_ID);
 
-    // Device infoなど、iBeacon以外の広告は無視
     if (!data) {
         return;
     }
 
-    // iBeaconデータを解析
+      // iBeaconデータを解析
     const beacon = parseIBeacon(data);
 
-    // iBeacon形式ではない場合
+      // iBeacon形式ではない場合
     if (!beacon) {
 
         const bytes = Array.from(
@@ -427,8 +393,7 @@ function handleAdvertisement(event) {
         return;
     }
 
-    // 5回に達したため履歴をリセット
-    // クールタイムは設けず、次の判定をすぐに開始する
+    // 5回に達したら履歴をリセット
     detectionHistoryByMinor.set(minorKey, {
         count: 0,
         windowStart: now
@@ -449,9 +414,7 @@ function handleAdvertisement(event) {
 
 }
 
-/* ========================================
-   BLEスキャン開始
-======================================== */
+   //BLEスキャン部分
 
 async function startBLEScan() {
 
@@ -534,9 +497,7 @@ async function startBLEScan() {
 }
 
 
-/* ========================================
-   BLEスキャン停止
-======================================== */
+//スキャン停止
 
 function stopBLEScan() {
 
@@ -572,10 +533,7 @@ function stopBLEScan() {
 }
 
 
-/* ========================================
-   ビーコン受信時の場所更新
-======================================== */
-
+//場所更新
 function receiveSignal(locationId, beaconLabel) {
 
     const location = locations[locationId];
@@ -636,9 +594,7 @@ function receiveSignal(locationId, beaconLabel) {
 }
 
 
-/* ========================================
-   フロア切り替え
-======================================== */
+//場所切り替え
 
 function showFloor(floor) {
 
@@ -658,7 +614,6 @@ function showFloor(floor) {
 
     } else {
 
-        // 2階・3階は共通マップ
         map.src = "images/map-upper.jpg";
         map.alt = floor + "階のキャンパスマップ";
 
@@ -702,10 +657,6 @@ function showFloor(floor) {
 
 }
 
-/* ========================================
-   現在地表示
-======================================== */
-
 function updateLocationInfo() {
 
     if (currentLocationId === null) {
@@ -722,9 +673,7 @@ function updateLocationInfo() {
 }
 
 
-/* ========================================
-   現在地・ビーコン・次の目的地
-======================================== */
+//現在地、次の目的地
 
 function updateNavigationInfo() {
 
@@ -814,9 +763,7 @@ function updateNavigationInfo() {
 }
 
 
-/* ========================================
-   スタンプ数表示
-======================================== */
+//スタンプ数
 
 function updateStampDisplay() {
 
@@ -831,9 +778,7 @@ function updateStampDisplay() {
 }
 
 
-/* ========================================
-   スタンプ設置場所一覧
-======================================== */
+//設置場所
 
 function updateStampSpotList() {
 
@@ -873,9 +818,7 @@ function updateStampSpotList() {
 }
 
 
-/* ========================================
-   場所の紹介動画
-======================================== */
+//紹介動画未実装
 
 function updateVideo() {
 
@@ -925,9 +868,7 @@ function updateVideo() {
 }
 
 
-/* ========================================
-   開発者用テストボタン
-======================================== */
+//テストボタン
 
 function updateTestButtons() {
 
@@ -967,9 +908,7 @@ function updateTestButtons() {
 }
 
 
-/* ========================================
-   スタンプ取得状況のリセット
-======================================== */
+//リセット
 
 function resetStamps() {
 
@@ -998,9 +937,7 @@ function resetStamps() {
 }
 
 
-/* ========================================
-   初期化
-======================================== */
+//初期化
 
 function initialize() {
 
@@ -1020,11 +957,6 @@ function initialize() {
 
 }
 
-
-/* ========================================
-   ボタンのイベント登録
-======================================== */
-
 document.getElementById("ble-start")
     .addEventListener("click", startBLEScan);
 
@@ -1034,10 +966,7 @@ document.getElementById("ble-stop")
 document.getElementById("reset-stamps")
     .addEventListener("click", resetStamps);
 
-
-/* ========================================
-   ページを離れるときにBLE停止
-======================================== */
+//画面離れるとき
 
 window.addEventListener("pagehide", function() {
 
